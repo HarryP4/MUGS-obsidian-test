@@ -1,0 +1,940 @@
+.mugs-diff-view { container-type: inline-size; }
+.mugs-diff-browser {
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.mugs-recon-file-name { display: block; font-weight: 500; overflow-wrap: anywhere; }
+.mugs-recon-file-location { display: block; color: var(--text-muted); font-size: var(--font-ui-smaller); white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.mugs-diff-file-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mugs-diff-file-choice:hover { background: var(--background-modifier-hover); }
+.mugs-diff-file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 65vh;
+  overflow: auto;
+}
+.mugs-diff-file-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  flex: 0 0 auto;
+  text-align: left;
+  height: auto;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  box-shadow: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+.mugs-diff-file-choice > .mugs-muted { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mugs-diff-file-choice[aria-pressed="true"] {
+  background: var(--background-modifier-hover);
+  border-color: var(--background-modifier-border);
+  color: var(--text-normal);
+}
+.mugs-diff-focused { min-width: 0; }
+.mugs-diff-endpoints { overflow-wrap: anywhere; font-size: var(--font-ui-smaller); color: var(--text-muted); margin: 0 0 8px; }
+.mugs-diff-overview { display: flex; align-items: center; gap: 12px; font-size: var(--font-ui-small); font-weight: 600; margin: 0 0 12px; }
+.mugs-diff-history-note, .mugs-diff-file-authors { margin: 0; color: var(--text-muted); font-size: var(--font-ui-smaller); line-height: 1.4; }
+.mugs-diff-history-note { flex-basis: 100%; }
+.mugs-diff-file-authors { margin: 6px 0 12px; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .mugs-diff-browser { grid-template-columns: minmax(0, 1fr); }
+  .mugs-diff-file-list { max-height: 180px; }
+}
+@container (max-width: 600px) {
+  .mugs-diff-browser { grid-template-columns: minmax(0, 1fr); }
+  .mugs-diff-file-list { max-height: 180px; }
+}
+.mugs-diff-file-header:focus-visible,
+.mugs-diff-hunk-header:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+/*
+ * MUGS — Multi-User Git Sync
+ * Stylesheet for the Map view, Diff view, Conflicts panel and settings UI.
+ *
+ * Uses Obsidian's built-in theme CSS variables (--text-normal,
+ * --background-modifier-border, --interactive-accent, …) so the plugin adapts to
+ * whatever theme the user has selected (light/dark/custom). This file is embedded
+ * into main.js at build time via addStyleTag() in main.ts, so no separate copy is
+ * required when installing the plugin.
+ */
+
+/* --- Shared utilities ------------------------------------------------------ */
+
+.mugs-muted {
+  color: var(--text-muted);
+}
+
+.mugs-text-success { color: var(--text-success, #3fb950); }
+.mugs-text-warning { color: var(--text-warning, #d29922); }
+.mugs-text-error   { color: var(--text-error, #f85149); }
+
+/* Folder-status tint classes (applied with .mugs-dot and status labels). */
+.mugs-status-ok    { background: hsl(134, 40%, 85%); color: var(--text-success, #3fb950); }
+.mugs-status-error { background: hsl(0, 70%, 85%); color: var(--text-error, #f85149); }
+
+/* --- Empty state ----------------------------------------------------------- */
+
+.mugs-empty-state {
+  text-align: center;
+  padding: 32px 16px;
+  color: var(--text-muted);
+}
+
+.mugs-empty-state h3 {
+  margin: 0 0 8px;
+  font-size: var(--font-ui-medium);
+  font-weight: 600;
+  color: var(--text-normal);
+}
+
+/* Diff output empty states get a contained card look so the "in sync"
+   and "no baseline" messages feel like deliberate UI, not stray text. */
+.mugs-diff-output .mugs-empty-state {
+  padding: 28px 20px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background: var(--background-secondary);
+  margin: 8px 0 4px;
+}
+
+.mugs-diff-output .mugs-empty-state h3 {
+  margin-bottom: 6px;
+}
+
+.mugs-diff-output .mugs-empty-state p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+/* --- Getting Started card (top of settings) ------------------------------- */
+
+.mugs-getting-started {
+  border: 1px solid var(--interactive-accent);
+  border-left-width: 4px;
+  border-radius: 10px;
+  padding: 12px 18px 16px;
+  margin-bottom: 18px;
+  background: var(--background-modifier-hover);
+}
+
+.mugs-getting-started h3 {
+  margin: 0 0 6px;
+  font-size: var(--font-ui-medium);
+  font-weight: 600;
+}
+
+.mugs-gs-intro, .mugs-note {
+  margin: 0 0 10px;
+  color: var(--text-normal);
+  font-size: var(--font-ui-smaller);
+}
+
+.mugs-gs-steps {
+  margin: 0 0 10px;
+  padding-left: 22px;
+  font-size: var(--font-ui-smaller);
+  line-height: 1.55;
+}
+
+.mugs-note {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.5;
+}
+
+/* --- Settings sections ----------------------------------------------------- */
+
+.mugs-section {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  padding: 14px 18px 18px;
+  margin-bottom: 18px;
+  background: var(--background-modifier-hover);
+}
+
+.mugs-section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.mugs-section-header:hover { background: var(--background-modifier-hover); border-radius: 6px; }
+
+.mugs-section-chevron {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  width: 1em;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.mugs-section-header h3 {
+  margin: 0;
+  font-size: var(--font-ui-medium);
+  font-weight: 600;
+}
+
+.mugs-section.is-collapsed .mugs-section-body { display: none; }
+
+.mugs-desc {
+  margin: 0 0 14px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+/* --- Unsaved-changes banner ----------------------------------------------- */
+
+.mugs-unsaved-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 8px 14px;
+  border: 1px solid var(--interactive-accent);
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: var(--background-modifier-hover);
+}
+
+.mugs-unsaved-note { color: var(--text-normal); font-size: var(--font-ui-smaller); font-weight: 500; }
+.mugs-unsaved-apply { flex-shrink: 0; }
+
+/* --- Map view -------------------------------------------------------------- */
+
+.mugs-maps-view { padding: 12px 16px; }
+
+.mugs-map-summary { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+
+/* Folder sync rows — one full-width line per connected folder. */
+.mugs-sync-list { display: flex; flex-direction: column; gap: 8px; }
+
+.mugs-sync-row {
+  display: grid;
+  grid-template-columns: minmax(9em, 1.2fr) auto minmax(9em, 1.2fr) minmax(10em, 1.4fr);
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background: var(--background-secondary);
+}
+
+.mugs-map-card-folder, .mugs-map-card-repo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mugs-map-card-folder { flex: 1; }
+.mugs-map-card-title { font-size: var(--font-ui-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mugs-map-card-owner, .mugs-map-card-branch, .mugs-map-card-detail { font-size: var(--font-ui-smaller); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.mugs-sync-direction {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mugs-map-card-direction {
+  flex-shrink: 0;
+  text-align: center;
+  font-weight: 600;
+  color: var(--interactive-accent);
+  font-size: var(--font-ui-smaller);
+  white-space: nowrap;
+}
+
+.mugs-map-card-footer { display: flex; gap: 8px; align-items: center; justify-content: flex-end; min-width: 0; }
+.mugs-map-card-sync-times { font-size: var(--font-ui-smaller); color: var(--text-muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mugs-sync-status { font-size: var(--font-ui-smaller); font-weight: 500; white-space: nowrap; }
+
+/* --- Diff view ------------------------------------------------------------- */
+
+/* Same gutter rhythm as the Map view; extra bottom room so the last file block
+   doesn't sit on the status bar. */
+.mugs-diff-view { padding: 12px 16px 24px; }
+
+.mugs-diff-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  margin-bottom: 14px;
+}
+
+.mugs-diff-mapping-select, .mugs-diff-ref-input {
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+/* The picker row: label + mapping select + ref input + hint on ONE line. The
+   ref container is a div (block) — without this flex rule it forced the input
+   and hint onto their own lines, stacking the row three deep. */
+.mugs-diff-range {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+/* Match the ref input's height/radius so the picker row reads as one control. */
+.mugs-diff-mapping-select, .mugs-diff-mode {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-modifier-form-field);
+  color: var(--text-normal);
+  font-size: var(--font-ui-smaller);
+}
+
+.mugs-diff-ref-input {
+  width: 140px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-modifier-form-field);
+  color: var(--text-normal);
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
+}
+
+.mugs-diff-ref-input:focus {
+  outline: none;
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 1px var(--interactive-accent);
+}
+
+/* Ref input + recent-refs dropdown live in one inline group. */
+.mugs-diff-ref-container { display: flex; align-items: center; gap: 6px; min-width: 0; }
+
+/* Recent-refs dropdown next to the ref input (hidden until a first ref is applied). */
+.mugs-diff-ref-dropdown { padding: 4px 6px; border-radius: 6px; border: 1px solid var(--background-modifier-border); background: var(--background-modifier-form-field); color: var(--text-normal); font-size: var(--font-ui-smaller); }
+
+/* Inline message under the picker when the typed ref can't be a branch/tag/commit. */
+.mugs-diff-ref-error { color: var(--text-error, #f85149); font-size: var(--font-ui-smaller); margin: 8px 0; }
+
+.mugs-diff-range-label, .mugs-diff-mapping-name { font-size: var(--font-ui-smaller); }
+.mugs-diff-range-label { color: var(--text-muted); }
+
+.mugs-diff-output { width: 100%; }
+
+/* Conflict resolution banner (shown at top of Diff view when conflicts exist) */
+.mugs-conflicts {
+  background: var(--background-modifier-error-hover);
+  border: 1px solid var(--text-error);
+  border-left-width: 4px;
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin: 4px 0 16px;
+}
+
+.mugs-conflicts-title { margin: 0 0 10px; font-weight: 600; color: var(--text-error); font-size: var(--font-ui-medium); }
+
+.mugs-conflicts + .mugs-empty-state {
+  margin-top: 8px;
+}
+
+/* Conflict row */
+.mugs-conflict-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 0; }
+.mugs-conflict-row + .mugs-conflict-row { border-top: 1px solid var(--background-modifier-border); }
+
+/* Inline error under a row whose resolution failed (e.g. file open with unsaved changes). */
+.mugs-conflict-row-error { margin: 2px 0 6px; font-size: var(--font-ui-smaller); color: var(--text-error, #f85149); }
+.mugs-conflict-path {
+  font-family: var(--font-monospace); font-size: var(--font-ui-smaller); color: var(--text-normal);
+  overflow-wrap: anywhere; flex-basis: 100%; min-width: 0;
+}
+
+/* Diff file blocks */
+.mugs-diff-file { border: 1px solid var(--background-modifier-border); border-radius: 8px; margin-bottom: 8px; overflow: hidden; min-width: 0; }
+
+.mugs-diff-file-header {
+  display: flex; align-items: center; gap: 8px; padding: 9px 12px;
+  font-size: var(--font-ui-small); font-weight: 600; background: var(--background-secondary);
+  border-bottom: 1px solid var(--background-modifier-border); overflow: hidden; cursor: pointer;
+}
+
+.mugs-diff-filename { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+
+.mugs-diff-summary { display: inline-flex; gap: 4px; align-items: center; flex-shrink: 0; }
+
+.mugs-diff-count { font-size: var(--font-ui-smaller); font-weight: 600; padding: 1px 6px; border-radius: 4px; }
+.mugs-diff-count-added   { background: var(--background-modifier-success-hover, #3fb95020); color: var(--text-success, #3fb950); }
+.mugs-diff-count-removed { background: var(--background-modifier-error-hover, #f8514920); color: var(--text-error, #f85149); }
+
+/* Conflict action chips */
+.mugs-conflict-action { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 10px; font-size: var(--font-ui-smaller); font-weight: 500; border: 1px solid var(--background-modifier-border); background: var(--background-modifier-form-field); }
+.mugs-conflict-action:hover { opacity: 0.85; }
+
+/* Diff hunk table */
+.mugs-diff-code-scroll { overflow-x: auto; }
+.mugs-diff-view .mugs-diff-hunk { width: 100%; margin: 0; border-collapse: collapse; border-spacing: 0; table-layout: auto; font-family: var(--font-monospace); font-size: var(--font-ui-smaller); }
+.mugs-diff-view .mugs-diff-hunk td { padding: 0; border: 0; vertical-align: top; white-space: pre; line-height: 1.65; }
+/* Widths belong on cells, not the spans inside them. The content cell takes
+   remaining space, keeping numbers and +/- signs together even on short lines. */
+.mugs-diff-view td.mugs-diff-gutter { width: 4ch; min-width: 4ch; padding: 0 6px; text-align: right; user-select: none; color: var(--text-faint); }
+.mugs-diff-view td.mugs-diff-sign-cell { width: 2ch; min-width: 2ch; padding: 0 4px; text-align: center; user-select: none; }
+.mugs-diff-view td.mugs-diff-content { width: auto; padding: 0 10px 0 6px; }
+.mugs-diff-sign { user-select: none; color: var(--text-muted); }
+.mugs-diff-lineno { user-select: none; color: var(--text-faint); }
+.mugs-diff-row-added   td.mugs-diff-content { background: var(--background-modifier-success-hover); }
+.mugs-diff-row-removed td.mugs-diff-content { background: var(--background-modifier-error-hover); }
+
+.mugs-diff-added   { color: var(--text-on-emphasis, #3fb950); }
+.mugs-diff-removed { color: var(--text-error, #f85149); }
+.mugs-diff-content { tab-size: 4; }
+
+/* Collapsible hunk header */
+.mugs-diff-hunk-header { display: flex; align-items: center; gap: 8px; padding: 4px 12px; margin: 0; border-bottom: 1px solid var(--background-modifier-border); background: var(--background-secondary); color: var(--text-muted); font-size: var(--font-ui-smaller); cursor: pointer; user-select: none; }
+.mugs-diff-hunk-header:hover { background: var(--background-modifier-hover); }
+.mugs-diff-chevron { width: 1ch; flex-shrink: 0; color: var(--text-muted); transition: transform 0.1s ease; }
+
+/* Per-hunk label row (range + optional section + author) gets a little more room */
+.mugs-diff-hunk-label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.mugs-diff-hunk-range { flex-shrink: 0; }
+.mugs-diff-hunk-section { color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* --- Conflict action labels (ours/theirs did X) --------------------------- */
+
+.mugs-conflict-actions { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; min-width: 0; }
+.mugs-conflict-action-side   { font-weight: 600; color: var(--text-muted); }
+.mugs-conflict-action-detail { color: var(--text-normal); }
+
+/* Conflict resolution buttons */
+.mugs-conflict-buttons { display: inline-flex; flex-wrap: wrap; gap: 5px; }
+.mugs-conflict-btn     { padding: 2px 9px; font-size: var(--font-ui-smaller); border-radius: 5px; border: 1px solid var(--background-modifier-border); background: var(--background-modifier-form-field); color: var(--text-normal); cursor: pointer; }
+.mugs-conflict-btn:hover { opacity: 0.85; }
+
+/* --- Conflicts sidebar panel ---------------------------------------------- */
+
+.mugs-conflicts-panel { padding: 12px 14px 20px; }
+
+.mugs-conflicts-panel-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.mugs-conflicts-panel-title   { margin: 0; font-size: var(--font-ui-medium); font-weight: 600; }
+.mugs-conflicts-panel-refresh { font-size: var(--font-ui-smaller); }
+
+.mugs-conflicts-panel-group    { border: 1px solid var(--background-modifier-border); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; background: var(--background-modifier-hover); }
+.mugs-conflicts-panel-group-title { margin: 2px 0 8px; font-size: var(--font-ui-small); font-weight: 600; }
+
+/* --- Review Queue ---------------------------------------------------------- */
+
+.mugs-review-view { padding: 12px; }
+
+.mugs-review-legend { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 8px 12px; border-radius: 6px; background: var(--background-modifier-hover); }
+.mugs-review-legend-text { font-size: var(--font-ui-smaller); color: var(--text-muted); }
+
+/* Review queue filter tabs */
+.mugs-review-filters { display: flex; gap: 4px; margin-bottom: 10px; flex-wrap: wrap; }
+.mugs-filter-tab { padding: 4px 12px; border-radius: 6px; border: 1px solid var(--background-modifier-border); background: var(--background-secondary); color: var(--text-muted); font-size: var(--font-ui-smaller); cursor: pointer; }
+.mugs-filter-tab:hover { background: var(--background-modifier-hover); }
+.mugs-filter-tab-active { background: var(--interactive-accent); color: var(--text-on-accent, #ffffff); border-color: var(--interactive-accent); }
+
+/* Review queue change row */
+.mugs-review-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--background-modifier-border); }
+.mugs-review-row:last-child { border-bottom: none; }
+
+.mugs-review-path    { font-family: var(--font-monospace); font-size: var(--font-ui-smaller); color: var(--text-normal); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+.mugs-state-badge     { display: inline-block; padding: 1px 6px; border-radius: 10px; font-size: var(--font-ui-smaller); font-weight: 500; }
+
+.mugs-state-unstaged { background: hsl(210, 20%, 85%); color: var(--text-muted); }
+.mugs-state-staged   { background: hsl(134, 40%, 85%); color: var(--text-success, #3fb950); }
+.mugs-state-held     { background: hsl(42, 90%, 85%); color: var(--text-warning, #d29922); }
+
+.mugs-review-actions { display: inline-flex; gap: 4px; }
+
+/* --- Settings: mapping cards ---------------------------------------------- */
+
+/* Account cards: the inline repair panel sits outside the setting-item border,
+ * so separate consecutive accounts with their own divider. */
+.mugs-settings .mugs-credential { border-bottom: 1px solid var(--background-modifier-border); padding-bottom: 12px; margin-bottom: 12px; }
+.mugs-settings .mugs-credential:last-child { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
+
+.mugs-mapping-header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.mugs-mapping-name   { font-weight: 600; font-size: var(--font-ui-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+
+/* Sync-status dot */
+.mugs-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+.mugs-dot.mugs-status-none   { background: var(--text-faint); }
+.mugs-dot.mugs-status-ok      { background: var(--text-success, #3fb950); }
+.mugs-dot.mugs-status-warning { background: var(--text-warning, #d29922); }
+.mugs-dot.mugs-status-error   { background: var(--text-error, #f85149); }
+
+/* Manage (include/exclude) collapsible panels — Obsidian Sync "Manage" pattern */
+.mugs-manage    { margin: 6px 2px; }
+.mugs-manage-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 2px; }
+.mugs-manage-title { font-size: var(--font-ui-smaller); font-weight: 600; color: var(--text-normal); }
+.mugs-manage-btn    { font-size: var(--font-ui-smaller); padding: 2px 10px; border-radius: 5px; border: 1px solid var(--background-modifier-border); background: var(--background-modifier-form-field); color: var(--text-normal); cursor: pointer; }
+.mugs-manage-btn:hover { border-color: var(--interactive-accent); color: var(--text-accent); }
+
+.mugs-manage-panel    { margin-top: 6px; }
+.mugs-manage-panel.is-collapsed { display: none; }
+
+.mugs-textarea { width: 100%; min-width: 0; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--background-modifier-border); background: var(--background-secondary); color: var(--text-normal); font-family: var(--font-monospace); font-size: var(--font-ui-smaller); resize: vertical; }
+
+/* --- Settings: add-mapping assistant -------------------------------------- */
+
+.mugs-actions { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 2px; }
+
+/* Repo select */
+.mugs-repo-select { width: 100%; min-width: 0; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--background-modifier-border); background: var(--background-modifier-form-field); color: var(--text-normal); font-size: var(--font-ui-smaller); }
+.mugs-repo-select:focus { outline: none; border-color: var(--interactive-accent); box-shadow: 0 0 0 1px var(--interactive-accent); }
+
+/* Matched-folder rows */
+.mugs-matches      { margin: 8px 0; padding: 12px 14px; border: 1px solid var(--background-modifier-border); border-radius: 8px; background: var(--background-secondary); }
+.mugs-matches-head { margin: 6px 0 8px; font-size: var(--font-ui-smaller); font-weight: 600; color: var(--text-muted); }
+
+.mugs-match-row    { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 6px; transition: background-color 0.1s ease; }
+.mugs-match-row:hover { background: var(--background-modifier-hover); }
+
+.mugs-match-label   { font-family: var(--font-monospace); font-size: var(--font-ui-smaller); color: var(--text-normal); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+.mugs-match-arrow    { color: var(--text-muted); font-size: var(--font-ui-smaller); user-select: none; }
+.mugs-match-local    { font-family: var(--font-monospace); font-size: var(--font-ui-smaller); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 45%; }
+
+.mugs-match-taken { opacity: 1; }
+.mugs-match-taken .mugs-match-label { text-decoration: none; }
+.mugs-match-badge       { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 10px; background: var(--background-modifier-form-field); color: var(--text-muted); font-size: var(--font-ui-smaller); font-weight: 500; }
+
+.mugs-match-whole, .mugs-match-trash { display: flex; align-items: center; gap: 8px; padding: 5px 0; color: var(--text-normal); font-size: var(--font-ui-smaller); }
+.mugs-match-trash { margin-left: 24px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+
+/* Loading spinner */
+.mugs-loading { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--background-modifier-border); border-top-color: var(--interactive-accent); border-radius: 50%; animation: mugs-spin 0.7s linear infinite; }
+@keyframes mugs-spin { to { transform: rotate(360deg); } }
+
+.mugs-loading-row { display: flex; align-items: center; gap: 8px; padding: 8px 12px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+
+/* --- Settings: obsidian config toggles ------------------------------------ */
+
+.mugs-obsidian-group-head { margin: 14px 0 6px; font-size: var(--font-ui-small); font-weight: 600; color: var(--text-muted); }
+.mugs-obsidian-group-head:first-child { margin-top: 6px; }
+
+.mugs-obsidian-add { display: flex; gap: 8px; margin-top: 12px; }
+.mugs-obsidian-add input { flex: 1; min-width: 0; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--background-modifier-border); background: var(--background-secondary); color: var(--text-normal); font-size: var(--font-ui-smaller); }
+
+/* --- Settings: auto-match suggestions ------------------------------------- */
+
+.mugs-suggestions { display: flex; flex-direction: column; gap: 8px; margin: 4px 0; }
+.mugs-suggestions-head { margin-top: 4px; font-size: var(--font-ui-smaller); font-weight: 600; color: var(--text-normal); }
+
+.mugs-match-chip { display: inline-flex; align-items: center; gap: 6px; margin: 2px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--background-modifier-border); background: var(--interactive-accent); color: var(--text-on-accent, #ffffff); font-size: var(--font-ui-smaller); font-weight: 500; cursor: pointer; }
+.mugs-match-chip:hover { filter: brightness(1.08); }
+
+/* --- Link-style buttons ---------------------------------------------------- */
+
+.mugs-link-btn { font-size: var(--font-ui-smaller); padding: 3px 9px; border-radius: 5px; border: 1px solid var(--background-modifier-border); background: var(--background-modifier-form-field); color: var(--text-normal); cursor: pointer; }
+/* These buttons (Refresh, Copy URI, Update token, Manage, Cancel) are not
+ * destructive — hover must not paint them in error red. */
+.mugs-link-btn:hover { border-color: var(--interactive-accent); color: var(--text-accent); }
+
+/* --- Overview and navigation --------------------------------------------- */
+.mugs-navigation { display: flex; flex-wrap: wrap; gap: 4px; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--background-modifier-border); }
+.mugs-navigation button { box-shadow: none; background: transparent; border: 1px solid transparent; color: var(--text-muted); padding: 5px 10px; border-radius: 6px; }
+.mugs-navigation button[aria-current="page"] { color: var(--text-normal); background: var(--background-modifier-hover); border-color: var(--background-modifier-border); }
+.mugs-navigation button:hover { background: var(--background-modifier-hover); }
+.mugs-overview-header h2 { margin: 0 0 6px; font-size: var(--font-ui-large); }
+.mugs-overview-header > p { margin: 0 0 12px; line-height: 1.5; font-size: var(--font-ui-small); }
+.mugs-map-summary { font-size: var(--font-ui-small); line-height: 1.5; gap: 6px 16px; }
+.mugs-overview-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.mugs-maps-view { container-type: inline-size; }
+
+/* Scoped settings keep native controls while giving each group room to breathe. */
+.mugs-settings { container-type: inline-size; }
+.mugs-settings.vertical-tab-content { padding: 20px 24px; }
+.mugs-settings .mugs-section { padding: 12px 16px; margin-bottom: 14px; background: var(--background-primary); border-radius: 8px; }
+.mugs-settings .mugs-section-header { padding: 4px 0 10px; }
+.mugs-settings .mugs-section.is-collapsed .mugs-section-header { padding-bottom: 4px; }
+.mugs-settings .mugs-section-body > .setting-item { padding: 12px 0; gap: 16px; }
+.mugs-settings .setting-item-info { min-width: 0; }
+.mugs-settings .setting-item-description { line-height: 1.45; overflow-wrap: anywhere; }
+.mugs-settings .setting-item-control { min-width: 0; flex-wrap: wrap; gap: 8px; }
+.mugs-settings .setting-item-control input:not([type="checkbox"]),
+.mugs-settings .setting-item-control select,
+.mugs-settings .setting-item-control textarea { max-width: 100%; min-width: 0; }
+.mugs-settings .mugs-mapping { border: 1px solid var(--background-modifier-border); border-radius: 6px; padding: 12px; margin: 10px 0; background: var(--background-secondary); }
+.mugs-settings .mugs-mapping-header .setting-item { border: 0; padding: 0; }
+.mugs-settings .mugs-mapping-header .setting-item-info { display: none; }
+.mugs-settings .mugs-getting-started { border: 1px solid var(--background-modifier-border); border-radius: 8px; background: var(--background-secondary); padding: 14px 16px; }
+.mugs-settings .mugs-unsaved-banner { position: sticky; top: 0; z-index: 2; flex-wrap: wrap; background: var(--background-primary); box-shadow: 0 2px 8px #0001; }
+.mugs-settings .mugs-unsaved-note { flex: 1; }
+.mugs-settings .mugs-actions { flex-wrap: wrap; margin-top: 12px; }
+.mugs-section-header:focus-visible,
+.mugs-navigation button:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+@container (max-width: 520px) {
+  .mugs-settings .setting-item { align-items: stretch; flex-direction: column; gap: 8px; }
+  .mugs-settings .setting-item-control { justify-content: flex-start; }
+  .mugs-settings .mugs-section { padding: 10px 12px; }
+}
+
+/* Explicit file review keeps warnings close to the actions they describe. */
+.mugs-page-title { margin: 0 0 8px; font-size: var(--font-ui-large); line-height: 1.3; }
+.mugs-page-description { margin: 0 0 20px; color: var(--text-muted); font-size: var(--font-ui-small); line-height: 1.5; max-width: 80ch; }
+.mugs-reconciliation { font-size: var(--font-ui-small); line-height: 1.5; }
+.mugs-reconciliation p { margin: 8px 0; line-height: 1.5; }
+.mugs-reconciliation > .mugs-page-description { margin: 0 0 20px; }
+.mugs-reconciliation label { display: flex; align-items: start; gap: 8px; margin: 12px 0; }
+.mugs-reconciliation summary { cursor: pointer; }
+.mugs-reconciliation [role="alert"] { color: var(--text-error); }
+.mugs-reconciliation input[type="checkbox"] { flex-shrink: 0; margin-top: 3px; }
+.mugs-reconciliation button { font-size: var(--font-ui-small); }
+.mugs-reconciliation button[hidden] { display: none; }
+
+/* Review tab: file list beside the preview, matching the shared page rhythm. */
+.mugs-review-view { padding: 12px 16px 24px; container-type: inline-size; }
+.mugs-recon-layout { display: grid; grid-template-columns: minmax(220px, 30%) minmax(0, 1fr); gap: 20px; align-items: start; }
+.mugs-recon-sidebar { min-width: 0; }
+.mugs-recon-tools { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.mugs-file-count { font-size: var(--font-ui-small); font-weight: 600; }
+.mugs-recon-search { width: 100%; min-width: 0; font-size: var(--font-ui-small); }
+.mugs-recon-files { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-height: 65vh; overflow: auto; padding: 2px 6px 2px 2px; }
+.mugs-recon-files .mugs-recon-file {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 100%;
+  height: auto;
+  min-height: 60px;
+  gap: 4px;
+  text-align: left;
+  padding: 10px 12px;
+  margin: 0;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  line-height: 1.4;
+  box-shadow: none;
+  overflow: hidden;
+  white-space: normal;
+}
+.mugs-recon-file:hover { background: var(--background-modifier-hover); }
+.mugs-recon-file[aria-current="true"] { color: var(--text-normal); background: var(--background-modifier-hover); border-color: var(--background-modifier-border); }
+.mugs-recon-file:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+.mugs-recon-detail { min-width: 0; }
+.mugs-recon-heading { padding-bottom: 14px; border-bottom: 1px solid var(--background-modifier-border); }
+.mugs-recon-title { margin: 0 0 6px; font-size: var(--font-ui-medium); line-height: 1.4; overflow-wrap: anywhere; }
+.mugs-recon-heading .mugs-recon-path { margin: 0 0 6px; overflow-wrap: anywhere; color: var(--text-muted); }
+.mugs-recon-heading .mugs-recon-context { margin: 0 0 8px; color: var(--text-muted); }
+.mugs-recon-version { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.mugs-recon-version p { overflow-wrap: anywhere; }
+.mugs-recon-preview-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 14px 0 8px; }
+.mugs-recon-preview-status { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.mugs-recon-preview { margin: 0; min-height: 160px; max-height: 45vh; padding: 14px 16px; border: 1px solid var(--background-modifier-border); border-radius: 6px; background: var(--background-secondary); color: var(--text-normal); font-size: var(--font-ui-small); line-height: 1.6; }
+.mugs-recon-error:empty { display: none; }
+.mugs-recon-primary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 14px 0; }
+.mugs-recon-primary p { flex: 1 1 180px; margin: 0; }
+.mugs-recon-deletion { border-top: 1px solid var(--background-modifier-border); padding-top: 12px; }
+.mugs-recon-deletion summary { color: var(--text-muted); }
+.mugs-bulk-review { margin-bottom: 20px; padding: 14px 16px; border: 1px solid var(--background-modifier-border); border-radius: 8px; background: var(--background-secondary); min-width: 0; }
+.mugs-bulk-review > summary { font-size: var(--font-ui-medium); font-weight: 600; }
+.mugs-bulk-review:not([open]) { padding: 10px 16px; }
+.mugs-bulk-review button { margin: 4px 8px 4px 0; white-space: normal; height: auto; }
+.mugs-bulk-categories { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 8px; margin: 12px 0; }
+.mugs-bulk-scope { grid-column: 1 / -1; }
+.mugs-bulk-category { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--background-modifier-border); border-radius: 6px; background: var(--background-primary); }
+.mugs-bulk-count { font-size: var(--font-ui-large); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.mugs-bulk-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin: 14px 0; }
+.mugs-reconciliation .mugs-bulk-controls label { display: flex; flex: 1 1 180px; flex-direction: column; align-items: stretch; gap: 4px; margin: 0; color: var(--text-muted); }
+.mugs-bulk-controls select { width: 100%; max-width: 100%; min-width: 0; color: var(--text-normal); }
+.mugs-bulk-title { margin: 16px 0 8px; font-size: var(--font-ui-medium); }
+.mugs-bulk-preview { max-height: 38vh; overflow: auto; padding: 2px 6px 2px 2px; min-width: 0; }
+.mugs-bulk-file { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 12px; margin: 4px 0; border: 1px solid var(--background-modifier-border); border-radius: 6px; background: var(--background-primary); min-width: 0; }
+.mugs-bulk-file-path { flex: 1 1 100%; font-weight: 600; overflow-wrap: anywhere; }
+.mugs-bulk-identity { flex: 1 1 100%; overflow-wrap: anywhere; font-size: var(--font-ui-smaller); }
+.mugs-bulk-file .mugs-bulk-compare { margin: 2px 0; font-size: var(--font-ui-smaller); }
+.mugs-bulk-comparison { min-width: 0; margin: 12px 0; overflow: auto; }
+.mugs-bulk-comparison:empty { display: none; }
+.mugs-bulk-comparison .mugs-diff-file { max-width: 100%; }
+@container (max-width: 520px) {
+  .mugs-bulk-review { padding: 10px 12px; }
+  .mugs-bulk-controls { flex-direction: column; align-items: stretch; }
+}
+@container (max-width: 700px) {
+  .mugs-recon-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .mugs-recon-files { max-height: 220px; }
+}
+@container (max-width: 760px) {
+  .mugs-sync-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+  .mugs-map-card-folder { grid-area: auto; }
+  .mugs-sync-direction { grid-area: auto; align-items: flex-end; }
+  .mugs-map-card-repo { grid-area: auto; }
+  .mugs-map-card-footer { grid-area: auto; flex-direction: column; align-items: flex-end; gap: 4px; }
+}
+@container (max-width: 380px) {
+  .mugs-sync-row { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px; }
+  .mugs-sync-direction { align-items: flex-start; flex-direction: row; flex-wrap: wrap; gap: 4px 8px; }
+  .mugs-map-card-footer { align-items: flex-start; flex-direction: column; }
+  .mugs-map-card-title, .mugs-map-card-owner, .mugs-map-card-branch, .mugs-map-card-detail, .mugs-map-card-sync-times { white-space: normal; overflow-wrap: anywhere; }
+  .mugs-navigation { gap: 4px; }
+  .mugs-navigation button { padding: 5px 8px; }
+}
+
+/* Compact, full-row change shading inspired by the supplied diff reference. */
+.mugs-diff-view .mugs-diff-hunk td { line-height: 1.55; }
+.mugs-diff-row-added { background: color-mix(in srgb, var(--text-success, #3fb950) 10%, transparent); }
+.mugs-diff-row-removed { background: color-mix(in srgb, var(--text-error, #f85149) 10%, transparent); }
+.mugs-diff-row-added td.mugs-diff-content,
+.mugs-diff-row-removed td.mugs-diff-content { background: transparent; }
+.mugs-diff-added { color: var(--text-success, #3fb950); }
+.mugs-diff-controls select { max-width: 100%; }
+.mugs-diff-controls > *, .mugs-diff-range > * { max-width: 100%; }
+
+/* Keep theme-specific settings decoration from turning forms into crowded pills. */
+.mugs-settings .setting-item {
+  padding: 14px 0;
+  margin: 0;
+  gap: 20px;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  border: 0;
+  border-bottom: 1px solid var(--background-modifier-border);
+  align-items: center;
+}
+.mugs-settings .setting-item:last-child { border-bottom: 0; }
+.mugs-settings .setting-item-info { min-width: 0; flex: 1 1 50%; margin: 0; }
+.mugs-settings .setting-item-name { font-size: var(--font-ui-small); line-height: 1.5; overflow-wrap: anywhere; }
+.mugs-settings .setting-item-description { font-size: var(--font-ui-small); line-height: 1.5; overflow-wrap: anywhere; margin-top: 4px; color: var(--text-muted); }
+.mugs-settings .setting-item-control { min-width: 0; flex: 0 1 45%; flex-wrap: wrap; gap: 8px; margin: 0; }
+.mugs-settings .mugs-mapping-header .setting-item { flex: 0 0 auto; border: 0; padding: 0; }
+.mugs-settings .mugs-mapping-name { white-space: normal; overflow-wrap: anywhere; }
+.mugs-settings .mugs-mapping-route { font-size: var(--font-ui-small); line-height: 1.5; color: var(--text-muted); overflow-wrap: anywhere; margin: 4px 0 8px; }
+.mugs-settings .mugs-settings-add { margin-top: 16px; border-top: 1px solid var(--background-modifier-border); padding-top: 14px; }
+.mugs-settings .mugs-settings-add > summary { cursor: pointer; font-size: var(--font-ui-small); font-weight: 600; line-height: 1.5; }
+.mugs-settings .mugs-settings-form { margin-top: 12px; }
+.mugs-settings .mugs-settings-form .setting-item-control { flex-basis: 50%; }
+.mugs-settings .mugs-settings-form input:not([type="checkbox"]):not([type="radio"]), .mugs-settings .mugs-settings-form textarea { width: 100%; }
+.mugs-settings .mugs-matches { margin: 12px 0; background: var(--background-primary); padding: 12px; }
+.mugs-settings .mugs-match-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto minmax(0, 1fr); gap: 10px; padding: 10px 0; }
+.mugs-settings .mugs-match-row:not(.mugs-match-taken) { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); }
+.mugs-settings .mugs-match-label, .mugs-settings .mugs-match-local { font-family: inherit; font-size: var(--font-ui-small); white-space: normal; overflow-wrap: anywhere; max-width: none; }
+.mugs-settings .mugs-match-badge { margin: 0; padding: 0; background: transparent; color: var(--text-muted); }
+@container (max-width: 520px) {
+  .mugs-settings .setting-item { align-items: stretch; flex-direction: column; gap: 8px; }
+  .mugs-settings .setting-item-control { justify-content: flex-start; flex-basis: auto; }
+  .mugs-settings .mugs-match-row, .mugs-settings .mugs-match-row:not(.mugs-match-taken) { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .mugs-settings .mugs-match-arrow, .mugs-settings .mugs-match-local { display: none; }
+  .mugs-settings .mugs-mapping-header { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  .mugs-settings .mugs-mapping-header > .setting-item { grid-column: 2; justify-self: start; }
+}
+
+/* --- Settings: inline validation, test connection, banner problems -------- */
+
+.mugs-form-messages:empty,
+.mugs-test-status:empty { display: none; }
+.mugs-form-messages { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.mugs-field-error { color: var(--text-error, #f85149); font-size: var(--font-ui-smaller); line-height: 1.45; }
+.mugs-field-warn { color: var(--text-warning, #d29922); font-size: var(--font-ui-smaller); line-height: 1.45; }
+.mugs-field-hint { color: var(--text-muted); font-size: var(--font-ui-smaller); line-height: 1.45; }
+.mugs-test-status { margin: 8px 0; }
+.mugs-test-ok { color: var(--text-success, #3fb950); font-size: var(--font-ui-smaller); line-height: 1.45; }
+
+.mugs-settings .mugs-unsaved-banner { align-items: flex-start; }
+.mugs-unsaved-text { display: flex; flex: 1 1 auto; flex-direction: column; gap: 4px; min-width: 0; }
+.mugs-banner-problems { display: flex; flex: 1 1 100%; flex-direction: column; gap: 3px; margin-top: 4px; min-width: 0; }
+.mugs-banner-problems-head { font-size: var(--font-ui-smaller); font-weight: 500; color: var(--text-warning, #d29922); }
+.mugs-banner-problems-more { font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.mugs-unsaved-actions { display: flex; flex-shrink: 0; gap: 8px; }
+.mugs-problem-link {
+  height: auto;
+  padding: 1px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+}
+.mugs-problem-link:hover { color: var(--text-normal); text-decoration: underline; }
+
+/* --- Avatars / attribution ------------------------------------------------ */
+
+.mugs-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  color: #fff;
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+  line-height: 1;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+.mugs-avatar-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mugs-attribution { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.mugs-attribution-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mugs-map-card-owner, .mugs-map-card-pusher {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+.mugs-diff-file-authors { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.mugs-diff-hunk-author { display: inline-flex; align-items: center; }
+
+/* --- Settings: advanced disclosures, credential repair, mapping recovery --- */
+
+/* Collapsible "Advanced options" disclosures (add-account form, connect form,
+ * custom folder pair). Progressive disclosure keeps the primary forms compact. */
+.mugs-advanced-details {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background: var(--background-secondary);
+}
+.mugs-advanced-details > summary {
+  cursor: pointer;
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+  color: var(--text-muted);
+  user-select: none;
+}
+.mugs-advanced-details > summary:hover { color: var(--text-normal); }
+.mugs-advanced-details[open] > summary { margin-bottom: 8px; }
+.mugs-advanced-body { display: flex; flex-direction: column; }
+
+/* Inline warning text: missing keychain token, missing account, root overlap. */
+.mugs-cred-warning {
+  color: var(--text-warning, #d29922);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.45;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+/* In-place token repair on an account card: password input + Save token.
+ * Collapsed behind an "Update token" toggle unless repair is urgent. */
+.mugs-inline-repair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+}
+.mugs-inline-repair.is-collapsed { display: none; }
+.mugs-inline-repair input[type="password"] { flex: 1 1 180px; min-width: 0; }
+
+/* Mapping card whose account no longer exists — highlighted for recovery. */
+.mugs-mapping-missing-cred { border-color: var(--text-warning, #d29922); }
+.mugs-mapping-missing-cred > .mugs-cred-warning { font-weight: 500; }
+.mugs-rebind-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+
+/* Connect form: mode choice (specific folders vs whole-repo root) + repo row.
+   Also used for the GitLab auth-mode toggle (token vs OAuth). */
+.mugs-mode-choice { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0; }
+.mugs-mode-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-normal);
+  cursor: pointer;
+}
+/* Radios must stay native-sized: the form-wide input width rule above would
+ * otherwise stretch them into ovals in several themes. */
+.mugs-mode-option input[type="radio"] {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  min-width: 14px;
+  min-height: 14px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--interactive-accent);
+}
+.mugs-oauth-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 10px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+/* Guided first-time OAuth application setup (once per GitLab instance). */
+.mugs-oauth-guide {
+  margin: 6px 0 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background: var(--background-secondary);
+}
+.mugs-oauth-guide-title {
+  margin: 0 0 8px;
+  font-size: var(--font-ui-smaller);
+  font-weight: 500;
+  color: var(--text-normal);
+  line-height: 1.5;
+}
+.mugs-oauth-guide-steps {
+  margin: 0;
+  padding-left: 20px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+.mugs-oauth-guide-steps li { margin: 4px 0; overflow-wrap: anywhere; }
+.mugs-oauth-guide-steps code {
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
+  background: var(--background-modifier-form-field);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+.mugs-token-helper-link {
+  color: var(--text-accent);
+  font-size: var(--font-ui-smaller);
+  text-decoration: none;
+}
+.mugs-token-helper-link:hover { text-decoration: underline; }
+.mugs-repo-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.mugs-repo-row .mugs-repo-select { flex: 1; min-width: 0; }
+
+/* --- Guided onboarding checklist ----------------------------------------- */
+
+.mugs-gs-step { display: flex; align-items: baseline; gap: 8px; }
+.mugs-gs-mark { flex-shrink: 0; width: 1em; color: var(--text-muted); }
+.mugs-gs-done .mugs-gs-mark { color: var(--text-success, #3fb950); }
+.mugs-gs-done > span:last-child { color: var(--text-muted); }
+.mugs-gs-action { margin-left: auto; flex-shrink: 0; font-size: var(--font-ui-smaller); padding: 2px 10px; border-radius: 5px; border: 1px solid var(--background-modifier-border); background: var(--background-modifier-form-field); color: var(--text-normal); cursor: pointer; }
+.mugs-gs-action:hover { border-color: var(--interactive-accent); color: var(--text-accent); }
+
